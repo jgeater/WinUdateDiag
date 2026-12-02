@@ -26,6 +26,8 @@ namespace WinUdateDiag
         public List<string> ServiceStatus { get; set; }
         public List<RegistryKeyInfo> CheckedRegistryKeys { get; set; }
         public List<string> MDMPolicies { get; set; }
+        public List<string> DeliveryOptimizationSettings { get; set; }
+        public string DeliveryOptimizationError { get; set; }
         public bool HasMDMPolicies { get; set; }
 
         public static WindowsUpdateConfiguration GetConfiguration()
@@ -34,7 +36,8 @@ namespace WinUdateDiag
             {
                 ServiceStatus = new List<string>(),
                 CheckedRegistryKeys = new List<RegistryKeyInfo>(),
-                MDMPolicies = new List<string>()
+                MDMPolicies = new List<string>(),
+                DeliveryOptimizationSettings = new List<string>()
             };
 
             try
@@ -43,6 +46,7 @@ namespace WinUdateDiag
                 config.GetServiceStatus();
                 config.GetWUASettings();
                 config.GetMDMPolicies();
+                config.GetDeliveryOptimizationSettings();
             }
             catch (Exception ex)
             {
@@ -184,6 +188,12 @@ namespace WinUdateDiag
             }
         }
 
+        private void GetDeliveryOptimizationSettings()
+        {
+            DeliveryOptimizationSettings = DeliveryOptimizationConfiguration.GetSettings(out string errorMessage);
+            DeliveryOptimizationError = errorMessage;
+        }
+
         private void GetServiceStatus()
         {
             try
@@ -275,6 +285,19 @@ namespace WinUdateDiag
             foreach (var status in ServiceStatus)
             {
                 Console.WriteLine(status);
+            }
+
+            Console.WriteLine("\n=== Delivery Optimization Configuration ===");
+            if (DeliveryOptimizationSettings.Count > 0)
+            {
+                foreach (var setting in DeliveryOptimizationSettings)
+                {
+                    Console.WriteLine(setting);
+                }
+            }
+            else
+            {
+                Console.WriteLine($"Could not retrieve Delivery Optimization configuration: {DeliveryOptimizationError ?? "Unknown error"}");
             }
 
             Console.WriteLine("\n=== Registry Keys Checked ===");

@@ -74,6 +74,7 @@ Shows:
 - Auto Update settings
 - WSUS server configuration
 - Service status (wuauserv, BITS, cryptsvc, msiserver)
+- Effective Delivery Optimization settings and their configuration providers, matching `Get-DOConfig -Verbose` output
 - Last update check times
 - Registry keys checked with their values (shows which keys exist and their current settings)
 
@@ -292,8 +293,10 @@ Log files will be created in:
 #### Store Diagnostics in Registry
 
 ```cmd
-WinUpdateDiag.exe --diagnose --store-registry
+WinUpdateDiag.exe --store-registry
 ```
+
+`--store-registry` automatically runs the diagnostic suite. The equivalent explicit form is `--diagnose --store-registry`. The paused update check is included and stored with the other diagnostic results.
 
 Runs diagnostics and stores the results in the Windows registry at:
 ```
@@ -353,7 +356,8 @@ The diagnostic feature checks:
 8. **Network Connectivity**: Tests HTTP connection to Microsoft servers (uses `msftconnecttest.com` - the same endpoint Windows uses)
 9. **System Integrity**: Verifies critical Windows Update paths exist
 10. **Feature Update Restrictions**: Detects settings that block or limit feature update installation
-11. **MDM Policies**: Lists all MDM (Mobile Device Management) policies affecting Windows Update
+11. **Update Pause Status**: Detects active feature and quality update pauses from the Windows Update UI or MDM policy
+12. **MDM Policies**: Lists all MDM (Mobile Device Management) policies affecting Windows Update
 
 ### Network Connectivity Check Details
 - **Primary test**: HTTP request to `http://www.msftconnecttest.com/connecttest.txt`
@@ -382,7 +386,20 @@ Detects the following restrictions:
   - DisableOSUpgrade
 - `HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings`
   - PauseFeatureUpdatesStartTime, PauseFeatureUpdatesEndTime
+  - PauseQualityUpdatesStartTime, PauseQualityUpdatesEndTime
   - DeferFeatureUpdatesPeriodInDays
+
+### Update Pause Status Check
+
+This check reports an **Error** whenever feature or quality updates are actively paused:
+
+- **Windows Update UI pauses**: Checks `HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings` for feature and quality pause values and active pause end times.
+- **MDM/Intune pauses**: Checks `HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\Update` for:
+  - `PauseFeatureUpdates`
+  - `PauseQualityUpdates`
+- **Registry storage**: With `--store-registry`, the result is stored under `HKEY_LOCAL_MACHINE\SOFTWARE\WinUpdateDiag` as `Error_####` when paused or `Pass_####` when no pause is detected.
+
+An active pause prevents normal update processing and should be resolved before updates are expected to install.
 
 ### MDM Policy Check
 Reports MDM-managed Windows Update settings including:
