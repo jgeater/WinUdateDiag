@@ -28,6 +28,8 @@ namespace WinUdateDiag
         public List<string> MDMPolicies { get; set; }
         public List<string> DeliveryOptimizationSettings { get; set; }
         public string DeliveryOptimizationError { get; set; }
+        public List<DeliveryOptimizationJobStatus> DeliveryOptimizationCurrentJobs { get; set; }
+        public string DeliveryOptimizationCurrentJobsError { get; set; }
         public bool HasMDMPolicies { get; set; }
 
         public static WindowsUpdateConfiguration GetConfiguration()
@@ -37,7 +39,8 @@ namespace WinUdateDiag
                 ServiceStatus = new List<string>(),
                 CheckedRegistryKeys = new List<RegistryKeyInfo>(),
                 MDMPolicies = new List<string>(),
-                DeliveryOptimizationSettings = new List<string>()
+                DeliveryOptimizationSettings = new List<string>(),
+                DeliveryOptimizationCurrentJobs = new List<DeliveryOptimizationJobStatus>()
             };
 
             try
@@ -192,6 +195,9 @@ namespace WinUdateDiag
         {
             DeliveryOptimizationSettings = DeliveryOptimizationConfiguration.GetSettings(out string errorMessage);
             DeliveryOptimizationError = errorMessage;
+
+            DeliveryOptimizationCurrentJobs = DeliveryOptimizationConfiguration.GetCurrentJobStatus(out string jobsError);
+            DeliveryOptimizationCurrentJobsError = jobsError;
         }
 
         private void GetServiceStatus()
@@ -298,6 +304,39 @@ namespace WinUdateDiag
             else
             {
                 Console.WriteLine($"Could not retrieve Delivery Optimization configuration: {DeliveryOptimizationError ?? "Unknown error"}");
+            }
+
+            Console.WriteLine("\n=== Delivery Optimization Current Jobs ===");
+            if (DeliveryOptimizationCurrentJobs.Count > 0)
+            {
+                for (int i = 0; i < DeliveryOptimizationCurrentJobs.Count; i++)
+                {
+                    var job = DeliveryOptimizationCurrentJobs[i];
+                    Console.WriteLine($"Job {i + 1}:");
+                    Console.WriteLine($"  FileId: {job.FileId}");
+                    Console.WriteLine($"  SourceURL: {job.SourceURL}");
+                    Console.WriteLine($"  Status: {job.Status}");
+                    Console.WriteLine($"  DownloadDuration: {job.DownloadDuration}");
+                    Console.WriteLine($"  DownloadMode: {job.DownloadMode}");
+                    Console.WriteLine($"  BytesFromPeers: {job.BytesFromPeers}");
+                    Console.WriteLine($"  BytesFromHTTP: {job.BytesFromHTTP}");
+                    Console.WriteLine($"  BytesFromLanPeers: {job.BytesFromLanPeers}");
+                    Console.WriteLine($"  BytesFromGroupPeers: {job.BytesFromGroupPeers}");
+                    Console.WriteLine($"  BytesFromInternetPeers: {job.BytesFromInternetPeers}");
+
+                    if (i < DeliveryOptimizationCurrentJobs.Count - 1)
+                    {
+                        Console.WriteLine();
+                    }
+                }
+            }
+            else if (!string.IsNullOrEmpty(DeliveryOptimizationCurrentJobsError))
+            {
+                Console.WriteLine($"Could not retrieve Delivery Optimization current jobs: {DeliveryOptimizationCurrentJobsError}");
+            }
+            else
+            {
+                Console.WriteLine("No active Delivery Optimization jobs found.");
             }
 
             Console.WriteLine("\n=== Registry Keys Checked ===");

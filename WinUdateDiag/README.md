@@ -75,6 +75,7 @@ Shows:
 - WSUS server configuration
 - Service status (wuauserv, BITS, cryptsvc, msiserver)
 - Effective Delivery Optimization settings and their configuration providers, matching `Get-DOConfig -Verbose` output
+- Current Delivery Optimization job status (one job per block: FileId, SourceURL, Status, DownloadDuration, DownloadMode, and peer/HTTP byte counters)
 - Last update check times
 - Registry keys checked with their values (shows which keys exist and their current settings)
 
@@ -93,8 +94,8 @@ Checks:
 - **Last Windows Update scan status** (success/failure with error codes if failed)
 - Network connectivity to Microsoft servers
 - System integrity
-- Feature update restrictions (deferrals, pauses, version targeting)
-- MDM policies (Intune, etc.) affecting Windows Update
+- Feature update restrictions (deferrals, version targeting)
+- Update pause status (Windows Update UI + MDM PauseFeatureUpdates/PauseQualityUpdates)
 
 **What "Last Windows Update Scan Status" Means:**
 
@@ -321,7 +322,7 @@ HKEY_LOCAL_MACHINE\SOFTWARE\WinUpdateDiag
 ```powershell
 # Run remotely via WinRM
 Invoke-Command -ComputerName RemotePC -ScriptBlock {
-    & "C:\Program Files\WinUpdateDiag\WinUpdateDiag.exe" --diagnose --store-registry
+    & "C:\Program Files\WinUpdateDiag\WinUpdateDiag.exe" --store-registry
 }
 
 # Read results from registry
@@ -357,7 +358,6 @@ The diagnostic feature checks:
 9. **System Integrity**: Verifies critical Windows Update paths exist
 10. **Feature Update Restrictions**: Detects settings that block or limit feature update installation
 11. **Update Pause Status**: Detects active feature and quality update pauses from the Windows Update UI or MDM policy
-12. **MDM Policies**: Lists all MDM (Mobile Device Management) policies affecting Windows Update
 
 ### Network Connectivity Check Details
 - **Primary test**: HTTP request to `http://www.msftconnecttest.com/connecttest.txt`
@@ -401,7 +401,7 @@ This check reports an **Error** whenever feature or quality updates are actively
 
 An active pause prevents normal update processing and should be resolved before updates are expected to install.
 
-### MDM Policy Check
+### MDM Policy Check (Configuration Output)
 Reports MDM-managed Windows Update settings including:
 - **MDM Enrollment Status**: Shows if device is enrolled with an MDM provider (Intune, etc.)
 - **Update Policies**: All MDM-controlled update policies from `PolicyManager\current\device\Update`

@@ -98,6 +98,9 @@ WinUdateDiag.exe --config
 # Run diagnostics only
 WinUdateDiag.exe --diagnose
 
+# Run diagnostics and store results in registry
+WinUdateDiag.exe --store-registry
+
 # List available updates
 WinUdateDiag.exe --list
 
@@ -127,8 +130,10 @@ WinUdateDiag.exe --all --verbose
 
 ✓ Display Windows Update configuration  
 ✓ Show WSUS settings  
-✓ Check service status  
-✓ Diagnose common issues  
+✓ Show Delivery Optimization configuration (Get-DOConfig equivalent)
+✓ Show current Delivery Optimization job status (clean per-job format)
+✓ Check service status
+✓ Diagnose common issues (including update pause detection)
 ✓ List available updates  
 ✓ Show pending updates  
 ✓ View update history  
