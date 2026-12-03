@@ -129,7 +129,8 @@ WinUdateDiag.exe --all --verbose
 ## Features at a Glance
 
 ✓ Display Windows Update configuration  
-✓ Show WSUS settings  
+✓ Show WSUS settings
+✓ Show active MDM/SCCM/Intune enrollment details without treating stale extension keys as Intune management
 ✓ Show Delivery Optimization configuration (Get-DOConfig equivalent)
 ✓ Show current Delivery Optimization job status (clean per-job format)
 ✓ Check service status

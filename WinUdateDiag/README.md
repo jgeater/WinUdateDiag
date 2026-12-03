@@ -403,7 +403,8 @@ An active pause prevents normal update processing and should be resolved before 
 
 ### MDM Policy Check (Configuration Output)
 Reports MDM-managed Windows Update settings including:
-- **MDM Enrollment Status**: Shows if device is enrolled with an MDM provider (Intune, etc.)
+- **MDM Enrollment Status**: Shows if device is enrolled with an MDM provider (Intune, SCCM/ConfigMgr, or another provider)
+- **Intune Management Extension**: Reported only when an active Intune enrollment is present, so stale OMADM or SCCM keys are not treated as Intune management
 - **Update Policies**: All MDM-controlled update policies from `PolicyManager\current\device\Update`
 - **Active Hours**: MDM-configured active hours for update installation
 - **Branch Readiness Level**: Semi-Annual Channel configuration
@@ -412,6 +413,12 @@ Reports MDM-managed Windows Update settings including:
 **Registry Keys Checked:**
 - `HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\Update`
 - `HKLM\SOFTWARE\Microsoft\Enrollments`
+- `HKLM\SOFTWARE\Microsoft\IntuneManagementExtension\Win32Apps` (used only after an active Intune enrollment is confirmed)
+
+**Detection rules:**
+- Active MDM providers such as Intune, SCCM/ConfigMgr, and local/cloud authority enrollments are reported from `Enrollments`.
+- Intune Management Extension presence is not sufficient by itself.
+- Stale OMADM account keys or SCCM/ConfigMgr provider records do not count as Intune management.
 
 **Useful for:**
 - Corporate/managed devices to see what policies are in effect
@@ -521,11 +528,11 @@ Look for the "Feature Update Restrictions" section which will show:
 - OS upgrade blocks
 
 ### MDM/Intune Managed Devices
-If your device is managed by Intune or another MDM:
+If your device is managed by Intune or another MDM, display its configuration:
 ```cmd
-WinUpdateDiag.exe --diagnose
+WinUpdateDiag.exe --config
 ```
-Check the "MDM Policies" section to see:
+Check the "MDM/Intune Policies" section to see:
 - What update policies are enforced
 - Active hours configuration
 - Branch readiness settings

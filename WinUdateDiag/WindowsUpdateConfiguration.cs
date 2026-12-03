@@ -399,6 +399,8 @@ namespace WinUdateDiag
 
         private void GetMDMPolicies()
         {
+            bool hasActiveIntuneEnrollment = false;
+
             try
             {
                 // Check MDM provider information - validate it's a real active enrollment
@@ -430,6 +432,11 @@ namespace WinUdateDiag
 
                                         if (isRealEnrollment)
                                         {
+                                            hasActiveIntuneEnrollment |= IsIntuneEnrollment(
+                                                providerName,
+                                                providerID,
+                                                discoveryServiceFullUrl);
+
                                             if (!MDMPolicies.Any(p => p == "=== MDM Enrollment ==="))
                                             {
                                                 MDMPolicies.Add("=== MDM Enrollment ===");
@@ -591,29 +598,17 @@ namespace WinUdateDiag
                     }
                 }
 
-                // Check Intune Management Extension presence
-                var intuneKeys = new[]
+                // Installed or stale OMADM components alone do not prove Intune management.
+                if (hasActiveIntuneEnrollment)
                 {
-                    @"SOFTWARE\Microsoft\IntuneManagementExtension\Win32Apps",
-                    @"SOFTWARE\Microsoft\Provisioning\OMADM\Accounts"
-                };
-
-                using (var baseKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
-                {
-                    foreach (var keyPath in intuneKeys)
+                    using (var baseKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+                    using (var key = baseKey.OpenSubKey(@"SOFTWARE\Microsoft\IntuneManagementExtension\Win32Apps"))
                     {
-                        using (var key = baseKey.OpenSubKey(keyPath))
+                        if (key != null)
                         {
-                            if (key != null)
-                            {
-                                if (!MDMPolicies.Any(p => p.Contains("Intune Management")))
-                                {
-                                    MDMPolicies.Add("\n=== Intune Management ===");
-                                    MDMPolicies.Add($"Intune Management Extension detected");
-                                    HasMDMPolicies = true;
-                                }
-                                break;
-                            }
+                            MDMPolicies.Add("\n=== Intune Management ===");
+                            MDMPolicies.Add("Intune Management Extension detected");
+                            HasMDMPolicies = true;
                         }
                     }
                 }
@@ -622,6 +617,21 @@ namespace WinUdateDiag
             {
                 MDMPolicies.Add($"Error checking MDM policies: {ex.Message}");
             }
+        }
+
+        private static bool IsIntuneEnrollment(object providerName, object providerID, object discoveryUrl)
+        {
+            string provider = string.Join(" ", new[]
+            {
+                providerName?.ToString(),
+                providerID?.ToString(),
+                discoveryUrl?.ToString()
+            });
+
+            return provider.IndexOf("Intune", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   provider.IndexOf("MS DM", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   provider.IndexOf("manage.microsoft.com", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   provider.IndexOf("enterpriseregistration.windows.net", StringComparison.OrdinalIgnoreCase) >= 0;
         }
     }
 
